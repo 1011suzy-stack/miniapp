@@ -99,6 +99,12 @@
       padding: 4px 4px 12px;
     }
     .title-wrap { min-width: 0; }
+    .sun-mark {
+      display: block;
+      width: 26px;
+      height: 26px;
+      margin-bottom: 3px;
+    }
     h1 {
       margin: 0;
       font-size: 28px;
@@ -531,6 +537,24 @@
   <div class="app">
     <header class="top">
       <div class="title-wrap">
+        <svg class="sun-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <g stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round">
+            <line x1="18" y1="3" x2="18" y2="6.2"/>
+            <line x1="18" y1="29.8" x2="18" y2="33"/>
+            <line x1="3" y1="18" x2="6.2" y2="18"/>
+            <line x1="29.8" y1="18" x2="33" y2="18"/>
+            <line x1="7.4" y1="7.4" x2="9.6" y2="9.6"/>
+            <line x1="26.4" y1="26.4" x2="28.6" y2="28.6"/>
+            <line x1="28.6" y1="7.4" x2="26.4" y2="9.6"/>
+            <line x1="9.6" y1="26.4" x2="7.4" y2="28.6"/>
+          </g>
+          <circle cx="18" cy="18" r="8.8" fill="#FBBF24"/>
+          <circle cx="14.9" cy="17.1" r="1.15" fill="#451A03"/>
+          <circle cx="21.1" cy="17.1" r="1.15" fill="#451A03"/>
+          <circle cx="12.9" cy="19.1" r="1.2" fill="#FB923C" opacity="0.55"/>
+          <circle cx="23.1" cy="19.1" r="1.2" fill="#FB923C" opacity="0.55"/>
+          <path d="M15.4 20.1c.7 1.1 1.6 1.5 2.6 1.5s1.9-.4 2.6-1.5" stroke="#451A03" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+        </svg>
         <h1>해야지</h1>
         <p class="subtitle" id="todayLine">오늘</p>
       </div>
@@ -626,7 +650,13 @@
 
   <script>
     (function () {
+      function addDaysISO(iso, days) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + days);
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      }
       const TODAY = getLocalTodayISO();
+      const TOMORROW = addDaysISO(TODAY, 1);
       const DOW_KO = ['일', '월', '화', '수', '목', '금', '토'];
       const STORAGE_PREFIX = 'haeyaji:task:';
       const DEFAULT_TASKS = [];
@@ -801,7 +831,7 @@
         groupDates.forEach(iso => {
           const items = groups.get(iso);
           const b = badgeInfo(iso);
-          const hasOverdueTodo = iso < TODAY && items.some(x => !x.done);
+          const canMoveTomorrow = iso <= TODAY && items.some(x => !x.done);
           html += `
             <section class="day-card" data-day="${iso}">
               <div class="day-head">
@@ -810,7 +840,7 @@
                   <span class="day-badge ${b.cls}">${b.label}</span>
                 </div>
                 <div class="day-head-actions">
-                  ${hasOverdueTodo ? `<button type="button" class="move-today-btn press" data-move-today="${iso}">오늘로 미루기</button>` : ''}
+                  ${canMoveTomorrow ? `<button type="button" class="move-today-btn press" data-move-tomorrow="${iso}">내일로 미루기</button>` : ''}
                   <button type="button" class="day-add-btn press" data-add-date="${iso}" aria-label="${formatDayHeader(iso)} 할 일 추가">
                     <svg class="glyph" aria-hidden="true"><use href="#i-plus"></use></svg>
                   </button>
@@ -898,22 +928,22 @@
       });
 
       daysContainerEl.addEventListener('click', (e) => {
-        const moveBtn = e.target.closest('[data-move-today]');
+        const moveBtn = e.target.closest('[data-move-tomorrow]');
         if (moveBtn) {
-          const fromDate = moveBtn.dataset.moveToday;
+          const fromDate = moveBtn.dataset.moveTomorrow;
           const all = loadTasks();
-          let maxOrder = all.filter(t => t.date === TODAY).reduce((m, t) => Math.max(m, t.order || 0), 0);
+          let maxOrder = all.filter(t => t.date === TOMORROW).reduce((m, t) => Math.max(m, t.order || 0), 0);
           let moved = 0;
           all.filter(t => t.date === fromDate && !t.done).forEach(t => {
             maxOrder += 1;
-            t.date = TODAY;
+            t.date = TOMORROW;
             t.order = maxOrder;
             saveTask(t);
             moved += 1;
           });
           if (moved > 0 && selectedDate === fromDate) {
-            selectedDate = TODAY;
-            sessionStorage.setItem('haeyaji_date', TODAY);
+            selectedDate = TOMORROW;
+            sessionStorage.setItem('haeyaji_date', TOMORROW);
           }
           render();
           return;
