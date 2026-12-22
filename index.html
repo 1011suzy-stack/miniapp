@@ -504,6 +504,10 @@
     <main class="days" id="daysContainer"></main>
 
     <p class="footer-note">할 일은 이 기기의 브라우저에만 저장돼요.</p>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:10px;">
+      <button type="button" class="chip press" id="openImportBtn" style="font-size:12.5px;min-height:36px;padding:0 12px;color:var(--quiet);">메모 한 번에 넣기</button>
+      <button type="button" class="chip press" id="copyBackupBtn" style="font-size:12.5px;min-height:36px;padding:0 12px;color:var(--quiet);">백업 복사</button>
+    </div>
   </div>
 
   <div class="fab-wrap">
@@ -549,6 +553,26 @@
           <button type="submit" class="btn btn-primary press" id="saveBtn">저장</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="importBackdrop" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="importTitle">메모 한 번에 넣기</h2>
+        <button type="button" class="icon-btn press" id="closeImportBtn" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="importText">루루가 드린 JSON 또는 "12/23 할 일" 형식의 줄을 붙여넣으세요.</label>
+        <textarea class="textarea" id="importText" style="min-height:160px;font-size:13px;" placeholder="여기에 그대로 붙여넣기"></textarea>
+      </div>
+      <div id="importMsg" style="font-size:12.5px;color:var(--green);min-height:18px;"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost press" id="cancelImportBtn">취소</button>
+        <button type="button" class="btn btn-primary press" id="applyImportBtn">추가하기</button>
+      </div>
     </div>
   </div>
 
@@ -859,6 +883,93 @@
         }
         closeSheet();
         render();
+      });
+
+      // Bulk import / backup
+      const importBackdropEl = document.getElementById('importBackdrop');
+      const importTextEl = document.getElementById('importText');
+      const importMsgEl = document.getElementById('importMsg');
+
+      function openImport() {
+        importTextEl.value = '';
+        importMsgEl.textContent = '';
+        importBackdropEl.classList.add('open');
+        importBackdropEl.setAttribute('aria-hidden', 'false');
+        setTimeout(() => importTextEl.focus(), 80);
+      }
+      function closeImport() {
+        importBackdropEl.classList.remove('open');
+        importBackdropEl.setAttribute('aria-hidden', 'true');
+      }
+
+      document.getElementById('openImportBtn').addEventListener('click', openImport);
+      document.getElementById('closeImportBtn').addEventListener('click', closeImport);
+      document.getElementById('cancelImportBtn').addEventListener('click', closeImport);
+      importBackdropEl.addEventListener('click', (e) => { if (e.target === importBackdropEl) closeImport(); });
+
+      document.getElementById('copyBackupBtn').addEventListener('click', async () => {
+        const data = JSON.stringify(loadTasks(), null, 2);
+        const btn = document.getElementById('copyBackupBtn');
+        try {
+          await navigator.clipboard.writeText(data);
+          btn.textContent = '복사 완료!';
+        } catch (_) {
+          btn.textContent = '복사 실패';
+        }
+        setTimeout(() => { btn.textContent = '백업 복사'; }, 1600);
+      });
+
+      document.getElementById('applyImportBtn').addEventListener('click', () => {
+        const raw = importTextEl.value.trim();
+        if (!raw) return;
+        let items = [];
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) items = parsed;
+        } catch (_) {
+          const nowYear = parseISO(TODAY).getFullYear();
+          const nowMonth = parseISO(TODAY).getMonth() + 1;
+          raw.split(/\n+/).forEach((line, idx) => {
+            const s = line.trim();
+            if (!s) return;
+            const mFull = s.match(/^(\d{4}-\d{2}-\d{2})\s+(.+)$/);
+            const mShort = s.match(/^(\d{1,2})\/(\d{1,2})\s+(.+)$/);
+            if (mFull) {
+              items.push({ date: mFull[1], title: mFull[2].trim(), memo: '', done: false, order: idx + 1 });
+            } else if (mShort) {
+              const mm = Number(mShort[1]);
+              const dd = Number(mShort[2]);
+              const yy = (nowMonth >= 10 && mm <= 3) ? nowYear + 1 : nowYear;
+              const iso = `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+              items.push({ date: iso, title: mShort[3].trim(), memo: '', done: false, order: idx + 1 });
+            } else {
+              items.push({ date: TODAY, title: s, memo: '', done: false, order: idx + 1 });
+            }
+          });
+        }
+        let added = 0;
+        items.forEach((it, idx) => {
+          if (!it || !it.title) return;
+          const id = it.id ? String(it.id) : ('u_' + Date.now().toString(36) + '_' + idx + '_' + Math.random().toString(36).slice(2, 4));
+          saveTask({
+            id,
+            date: it.date || TODAY,
+            title: String(it.title).trim(),
+            memo: String(it.memo || '').trim(),
+            done: Boolean(it.done),
+            order: it.order != null ? it.order : (idx + 1)
+          });
+          added += 1;
+        });
+        if (added > 0) {
+          importMsgEl.style.color = 'var(--green)';
+          importMsgEl.textContent = `${added}개 항목을 저장했어요!`;
+          render();
+          setTimeout(closeImport, 700);
+        } else {
+          importMsgEl.style.color = 'var(--red)';
+          importMsgEl.textContent = '넣을 항목을 찾지 못했어요.';
+        }
       });
 
       render();
