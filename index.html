@@ -350,8 +350,11 @@
       background: var(--backdrop);
       z-index: 40;
       display: none;
-      align-items: flex-end;
+      align-items: flex-start;
       justify-content: center;
+      padding: calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       opacity: 0;
       transition: opacity 160ms ease-out;
     }
@@ -363,10 +366,10 @@
       width: 100%;
       max-width: 520px;
       background: var(--card);
-      border-radius: 24px 24px 0 0;
-      padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+      border-radius: 22px;
+      padding: 16px 16px 18px;
       box-shadow: var(--shadow);
-      transform: translateY(18px);
+      transform: translateY(-10px);
       transition: transform 180ms ease-out;
     }
     .sheet-backdrop.open .sheet { transform: translateY(0); }
@@ -377,11 +380,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
-    .sheet-title { margin: 0; font-size: 18px; font-weight: 700; }
+    .sheet-title { margin: 0; font-size: 17px; font-weight: 700; }
     .icon-btn {
-      width: 36px; height: 36px;
+      width: 34px; height: 34px;
       border-radius: 999px;
       background: var(--fill);
       color: var(--text);
@@ -389,28 +392,29 @@
       align-items: center;
       justify-content: center;
     }
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 10px; }
     .field label {
       display: block;
       font-size: 12px;
       font-weight: 600;
       color: var(--quiet);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .input, .textarea {
       width: 100%;
-      min-height: 46px;
-      padding: 12px 14px;
+      min-height: 44px;
+      padding: 10px 13px;
       border-radius: var(--radius-inner);
       background: var(--fill);
       color: var(--text);
-      font-size: 15px;
-      line-height: 1.4;
+      font-size: 16px;
+      line-height: 1.35;
+      text-align: left;
     }
-    .textarea { min-height: 76px; resize: none; }
+    .textarea { min-height: 58px; resize: none; }
     .input::placeholder, .textarea::placeholder { color: var(--faint); }
     .input:focus, .textarea:focus { box-shadow: 0 0 0 2px var(--key); }
-    .sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 12px; }
     .btn {
       flex: 1;
       min-height: 48px;
